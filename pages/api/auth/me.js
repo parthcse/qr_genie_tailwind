@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
 import { getUserSubscriptionStatus } from "@/lib/billing/subscription";
 import { syncSubscriptionState } from "@/lib/billing/subscriptionSync";
+import { adminPath } from "@/lib/admin/access";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
@@ -85,6 +86,8 @@ export default async function handler(req, res) {
           billingZipCode: u.billingZipCode || null,
           billingCountry: u.billingCountry || null,
           taxId: u.taxId || null,
+          // Only admins learn where the admin area is (the Admin link in their account menu)
+          ...(u.role === "admin" ? { adminPath: `/${adminPath()}` } : {}),
         },
         subscriptionStatus,
       });

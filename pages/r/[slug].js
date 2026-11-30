@@ -357,7 +357,7 @@ export default function RedirectPage({ view, pausedMessage, reason, slug, wifi, 
 
   if (view === "paused") {
     const reasonMessage =
-      reason === "TRIAL_EXPIRED" || reason === "SUBSCRIPTION_EXPIRED"
+      reason === "TRIAL_EXPIRED" || reason === "SUBSCRIPTION_EXPIRED" || reason === "SUSPENDED"
         ? "This QR code isn't active right now. Please check back later."
         : pausedMessage || "This campaign is not active right now.";
     return (

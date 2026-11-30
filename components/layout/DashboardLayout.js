@@ -22,7 +22,7 @@ import {
 } from "react-icons/fa";
 import { TRIAL_DAYS } from "@/lib/billing/subscription";
 import { planNameFor } from "@/lib/billing/terms";
-import { DashboardContentSkeleton, SIDEBAR_PIN_KEY, useRouteTarget } from "@/components/layout/PageSkeleton";
+import { DashboardContentSkeleton, SIDEBAR_PIN_KEY, isAdminPath, setAdminBase, useRouteTarget } from "@/components/layout/PageSkeleton";
 
 const createItem = { href: "/dashboard/create-qr", label: "Create QR code", icon: FaPlus };
 const navGroups = [
@@ -143,9 +143,19 @@ function PlanCard({ user, subscriptionStatus, onNavigate }) {
   );
 }
 
+/** A small count on a menu item's tile (the admin area's open messages) */
+function ItemBadge({ count }) {
+  if (!count) return null;
+  return (
+    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-white">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 /** Icon-only sidebar. See .dash-rail in styles/globals.css for how it opens. */
-function Sidebar({ isActive, open, pinned, onTogglePin, user, subscriptionStatus, entering }) {
-  const plan = subscriptionStatus ? planSummary(user, subscriptionStatus) : null;
+function Sidebar({ isActive, open, pinned, onTogglePin, user, subscriptionStatus, entering, primary, groups, showPlan }) {
+  const plan = showPlan && subscriptionStatus ? planSummary(user, subscriptionStatus) : null;
   // Every item looks the same: a 40 px tile with an 18 px icon, in grey with no background. Only the current page's tile is filled.
   const itemBase = "group flex h-11 items-center gap-3 rounded-xl px-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400";
   const itemText = (active) => (active ? "font-semibold !text-indigo-700" : "font-medium !text-gray-700 hover:bg-white/60 hover:!text-gray-900");
@@ -161,19 +171,21 @@ function Sidebar({ isActive, open, pinned, onTogglePin, user, subscriptionStatus
       </Link>
 
       <nav className="-mx-2 flex-1 overflow-y-auto overflow-x-hidden px-2" aria-label="Dashboard">
-        <Link
-          href={createItem.href}
-          title={createItem.label}
-          aria-current={isActive(createItem.href) ? "page" : undefined}
-          className={`${itemBase} mb-2 ${itemText(isActive(createItem.href))}`}
-        >
-          <span className={tile(isActive(createItem.href))}>
-            <FaPlus className={`${RAIL_ICON} transition-transform duration-300 group-hover:rotate-90 motion-reduce:transform-none`} />
-          </span>
-          <span className="dash-rail-label">{createItem.label}</span>
-        </Link>
+        {primary && (
+          <Link
+            href={primary.href}
+            title={primary.label}
+            aria-current={isActive(primary.href) ? "page" : undefined}
+            className={`${itemBase} mb-2 ${itemText(isActive(primary.href))}`}
+          >
+            <span className={tile(isActive(primary.href))}>
+              <FaPlus className={`${RAIL_ICON} transition-transform duration-300 group-hover:rotate-90 motion-reduce:transform-none`} />
+            </span>
+            <span className="dash-rail-label">{primary.label}</span>
+          </Link>
+        )}
 
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.title} className="mb-2 border-t border-indigo-950/[0.06] pt-2 last:mb-0">
             <p className="sr-only">{group.title}</p>
             <div className="space-y-1">
@@ -188,8 +200,9 @@ function Sidebar({ isActive, open, pinned, onTogglePin, user, subscriptionStatus
                     aria-current={active ? "page" : undefined}
                     className={`${itemBase} ${itemText(active)}`}
                   >
-                    <span className={tile(active)}>
+                    <span className={`relative ${tile(active)}`}>
                       <Icon className={RAIL_ICON} />
+                      <ItemBadge count={item.badge} />
                     </span>
                     <span className="dash-rail-label">{item.label}</span>
                   </Link>
@@ -311,8 +324,8 @@ function AccountMenu({ user, subscriptionStatus, onLogout }) {
             <Link role="menuitem" href="/contact" onClick={close} className={menuLink}>
               <FaLifeRing className="h-3.5 w-3.5 flex-none text-gray-500" /> Help &amp; support
             </Link>
-            {subscriptionStatus?.adminPlan && (
-              <Link role="menuitem" href="/admin" onClick={close} className={menuLink}>
+            {user?.adminPath && (
+              <Link role="menuitem" href={user.adminPath} onClick={close} className={menuLink}>
                 <FaShieldAlt className="h-3.5 w-3.5 flex-none text-gray-500" /> Admin
               </Link>
             )}
@@ -339,7 +352,7 @@ function AccountMenu({ user, subscriptionStatus, onLogout }) {
 }
 
 /** Menu sliding in from the left on phones */
-function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogout }) {
+function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogout, items, showPlan }) {
   const closeButton = useRef(null);
 
   useEffect(() => {
@@ -355,7 +368,7 @@ function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogo
     };
   }, [open, onClose]);
 
-  const allItems = [createItem, ...navGroups.flatMap((group) => group.items)];
+  const allItems = items;
   return (
     <AnimatePresence>
       {open && (
@@ -410,6 +423,7 @@ function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogo
                     <span className="flex items-center gap-3">
                       <Icon className={`h-4 w-4 ${active ? "text-white" : "text-indigo-500"}`} />
                       {item.label}
+                      {item.badge > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-xs font-semibold tabular-nums text-white">{item.badge}</span>}
                     </span>
                     <FaChevronRight className={`h-3 w-3 ${active ? "text-white/70" : "text-gray-300"}`} />
                   </Link>
@@ -417,7 +431,7 @@ function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogo
               })}
             </nav>
             <div className="flex-none space-y-3 border-t border-gray-100 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {subscriptionStatus && <PlanCard user={user} subscriptionStatus={subscriptionStatus} onNavigate={onClose} />}
+              {showPlan && subscriptionStatus && <PlanCard user={user} subscriptionStatus={subscriptionStatus} onNavigate={onClose} />}
               <div className="flex items-center gap-3 px-1">
                 <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-xs font-semibold text-white" aria-hidden="true">
                   {initialsOf(user)}
@@ -447,9 +461,16 @@ function PhoneDrawer({ open, onClose, isActive, user, subscriptionStatus, onLogo
   );
 }
 
-/** Shell of every dashboard page: glass sidebar and top bar over the backdrop, with the page content beside them */
-export default function DashboardLayout({ children, title, description, actions }) {
+/**
+ * Shell of every dashboard page: glass sidebar and top bar over the backdrop, with the page content beside them.
+ * navigation (optional, for the admin area): { primary, groups, isActive } replaces the dashboard's menu, and drops
+ * the plan card, the plan notices and the New QR code button.
+ */
+export default function DashboardLayout({ children, title, description, actions, navigation }) {
   const router = useRouter();
+  const primaryItem = navigation ? navigation.primary || null : createItem;
+  const groups = navigation ? navigation.groups : navGroups;
+  const showPlan = !navigation;
   const [user, setUser] = useState(cachedAccount?.user || null);
   const [subscriptionStatus, setSubscriptionStatus] = useState(cachedAccount?.subscriptionStatus || null);
   const [pinned, setPinned] = useState(pinnedChoice);
@@ -472,6 +493,7 @@ export default function DashboardLayout({ children, title, description, actions 
           const data = await res.json();
           if (data.user) {
             const status = data.subscriptionStatus || { status: "NONE", daysLeft: null };
+            if (data.user.adminPath) setAdminBase(data.user.adminPath);
             cachedAccount = { user: data.user, subscriptionStatus: status };
             setUser(data.user);
             setSubscriptionStatus(status);
@@ -487,7 +509,7 @@ export default function DashboardLayout({ children, title, description, actions 
   // Leaving the dashboard forgets the account, so the next person to sign in on this browser never sees it
   useEffect(() => {
     const onLeave = (url) => {
-      if (!url.startsWith("/dashboard")) cachedAccount = null;
+      if (!url.startsWith("/dashboard") && !isAdminPath(url.split(/[?#]/)[0])) cachedAccount = null;
     };
     router.events.on("routeChangeStart", onLeave);
     return () => router.events.off("routeChangeStart", onLeave);
@@ -505,8 +527,9 @@ export default function DashboardLayout({ children, title, description, actions 
   };
 
   // A code's details page belongs to "My QR codes"
-  const isActive = (href) =>
-    router.pathname === href || (href === "/dashboard" && (router.pathname === "/dashboard/index" || router.pathname.startsWith("/dashboard/qrs")));
+  const isActive =
+    navigation?.isActive ||
+    ((href) => router.pathname === href || (href === "/dashboard" && (router.pathname === "/dashboard/index" || router.pathname.startsWith("/dashboard/qrs"))));
 
   const handleLogout = async () => {
     try {
@@ -526,14 +549,14 @@ export default function DashboardLayout({ children, title, description, actions 
   const planEnded = !!status && !ACTIVE_PLANS.includes(status);
   const onCreatePage = router.pathname === "/dashboard/create-qr";
   // Billing and the create page explain an ended plan themselves
-  const showEndedNotice = planEnded && !onCreatePage && router.pathname !== "/dashboard/billing";
-  const plan = subscriptionStatus ? planSummary(user, subscriptionStatus) : null;
+  const showEndedNotice = showPlan && planEnded && !onCreatePage && router.pathname !== "/dashboard/billing";
+  const plan = showPlan && subscriptionStatus ? planSummary(user, subscriptionStatus) : null;
   const year = new Date().getFullYear();
   const closeDrawer = () => setDrawerOpen(false);
   // Moving to another dashboard page: the shell stays and its content area shows that page's outline. The old page stays
   // mounted underneath, in case the move fails.
   const target = useRouteTarget();
-  const movingTo = target === "/dashboard" || target?.startsWith("/dashboard/") ? target : null;
+  const movingTo = target === "/dashboard" || target?.startsWith("/dashboard/") || isAdminPath(target) ? target : null;
 
   return (
     <LazyMotion features={domMax}>
@@ -553,10 +576,22 @@ export default function DashboardLayout({ children, title, description, actions 
             user={user}
             subscriptionStatus={subscriptionStatus}
             entering={entering.current}
+            primary={primaryItem}
+            groups={groups}
+            showPlan={showPlan}
           />
           {/* Below xl an open sidebar lies over the page, which would be too squeezed beside it, so tapping beside it closes it */}
           {pinned && <button type="button" tabIndex={-1} aria-hidden="true" className="fixed inset-0 z-30 hidden cursor-default md:block xl:hidden" onClick={togglePin} />}
-          <PhoneDrawer open={drawerOpen} onClose={closeDrawer} isActive={isActive} user={user} subscriptionStatus={subscriptionStatus} onLogout={handleLogout} />
+          <PhoneDrawer
+            open={drawerOpen}
+            onClose={closeDrawer}
+            isActive={isActive}
+            user={user}
+            subscriptionStatus={subscriptionStatus}
+            onLogout={handleLogout}
+            items={[...(primaryItem ? [primaryItem] : []), ...groups.flatMap((group) => group.items)]}
+            showPlan={showPlan}
+          />
 
           <div className="dash-main flex min-h-screen min-w-0 flex-1 flex-col" data-pinned={pinned}>
             {/* A white bar across the top on phones, a floating one from md. It scrolls away with the page; z-30 keeps its menu above the cards. */}
@@ -591,7 +626,7 @@ export default function DashboardLayout({ children, title, description, actions 
                   {plan.ended ? plan.title : `${plan.title}: ${plan.detail}`}
                 </Link>
               )}
-              {!onCreatePage && (
+              {showPlan && !onCreatePage && (
                 <Link
                   href={createItem.href}
                   aria-label={createItem.label}

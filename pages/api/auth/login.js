@@ -5,6 +5,7 @@ import { syncSubscriptionState } from "@/lib/billing/subscriptionSync";
 import { getClientIp } from "@/lib/clientIp";
 import { isRateLimited } from "@/lib/rateLimit";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 const WINDOW = 15 * 60 * 1000;
 // Compared against when the email doesn't exist, so response time doesn't reveal which emails have accounts
@@ -40,6 +41,10 @@ export default async function handler(req, res) {
     const valid = await bcrypt.compare(password.slice(0, 128), user?.password || DUMMY_HASH);
     if (!user || !valid) {
       return res.status(401).json({ error: "Invalid email or password." });
+    }
+    // Said only after the right password, so it doesn't reveal which addresses have accounts
+    if (user.suspendedAt) {
+      return res.status(403).json({ error: `This account has been suspended. Please contact us at ${SUPPORT_EMAIL}.` });
     }
 
     try {

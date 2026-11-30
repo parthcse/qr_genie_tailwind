@@ -17,6 +17,18 @@ export const SIDEBAR_PIN_KEY = "qrgenie.sidebarPinned";
 const pathOf = (url) => url.split(/[?#]/)[0] || "/";
 const isDashboard = (path) => path === "/dashboard" || path.startsWith("/dashboard/");
 
+// The admin area's address isn't in the code (lib/admin/access.js): the admin pages and DashboardLayout tell us once
+// they know it, so moving to and within the admin area shows the dashboard-style outline
+let adminBase = null;
+export const setAdminBase = (base) => {
+  adminBase = base || null;
+};
+export const isAdminPath = (path) => !!adminBase && !!path && (path === adminBase || path.startsWith(`${adminBase}/`));
+const ADMIN_ROUTE = "/[adminPath]/[[...section]]";
+// Pages drawn in the dashboard's shell (sidebar and top bar)
+const inShell = (path) => isDashboard(path) || isAdminPath(path);
+export const shellRoute = (pathname) => isDashboard(pathname) || pathname === ADMIN_ROUTE;
+
 /** The address being moved to, once it has taken longer than a moment; otherwise null */
 export function useRouteTarget() {
   const router = useRouter();
@@ -273,8 +285,37 @@ export function AccountSkeleton() {
   );
 }
 
+/** An admin page's content: a row of numbers over a list */
+export function AdminContentSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {repeat(4).map((i) => (
+          <div key={i} className="glass rounded-2xl p-4">
+            <G className="h-3 w-20 !rounded" />
+            <G className="mt-3 h-6 w-16 !rounded" />
+          </div>
+        ))}
+      </div>
+      <div className="glass rounded-2xl px-4 py-2">
+        {repeat(7).map((i) => (
+          <div key={i} className="flex items-center gap-3 border-b border-indigo-950/[0.05] py-3 last:border-0">
+            <G className="h-8 w-8 flex-none !rounded-full" />
+            <div className="flex-1 space-y-2">
+              <G className="h-3 w-1/3 !rounded" />
+              <G className="h-2.5 w-1/2 !rounded" />
+            </div>
+            <G className="hidden h-6 w-24 !rounded-full sm:block" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The content area of a dashboard page, by its address */
 export function DashboardContentSkeleton({ path }) {
+  if (isAdminPath(path)) return <AdminContentSkeleton />;
   if (path.startsWith("/dashboard/analytics")) {
     return (
       <>
@@ -520,9 +561,9 @@ export default function RouteSkeleton() {
   const router = useRouter();
   const target = useRouteTarget();
   if (!target) return null;
-  const toDashboard = isDashboard(target);
-  // Between dashboard pages the sidebar and top bar stay: DashboardLayout shows the outline in its content area
-  if (toDashboard && isDashboard(router.pathname)) return null;
+  const toDashboard = inShell(target);
+  // Between dashboard (and admin) pages the sidebar and top bar stay: DashboardLayout shows the outline in its content area
+  if (toDashboard && shellRoute(router.pathname)) return null;
   return (
     <div
       data-route-skeleton

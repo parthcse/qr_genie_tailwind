@@ -43,6 +43,16 @@ model User {
   subscriptionCancelledAt DateTime? // set when the subscription was cancelled; it runs to subscriptionEndsAt and won't renew
   cancellationReason    String?   // what the customer said when cancelling (optional)
 
+  // Set in the admin area: a suspended account can't sign in and its QR codes show a paused page until it's lifted
+  suspendedAt           DateTime?
+  suspendedReason       String?   // the admin's note, shown only in the admin area
+
+  // Admins only: the emailed 6-digit code that unlocks the admin area (lib/admin/unlock.js). Only an HMAC is stored.
+  adminCodeHash         String?
+  adminCodeExpiresAt    DateTime?
+  adminCodeAttempts     Int       @default(0)
+  adminCodeSentAt       DateTime?
+
   // Razorpay subscription linkage (optional)
   razorpayCustomerId     String?
   razorpaySubscriptionId String?
@@ -154,8 +164,27 @@ model ContactMessage {
   userId    String?  // set when the sender was signed in
   ipHash    String?
   createdAt DateTime @default(now())
+  handledAt DateTime? // marked handled in the admin area
+  handledBy String?   // email of the admin who marked it
 
   @@index([createdAt])
+}
+
+// Every change made in the admin area (lib/admin/log.js). No links to other tables, so an entry stays readable after
+// the admin or the account it was about is deleted: targetLabel keeps the email, address or number it had then.
+model AdminAction {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  adminId     String
+  adminEmail  String
+  action      String   // user.suspend, qr.pause, payment.refund, ... (ACTION_LABELS in lib/admin/labels.js)
+  targetType  String   // user | qr | invoice | message
+  targetId    String?
+  targetLabel String?
+  details     Json?
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
 }
 
 // GST tax invoice for one Razorpay payment (lib/invoices.js). Seller and customer details are copied in as printed,
