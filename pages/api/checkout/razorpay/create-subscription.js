@@ -9,6 +9,7 @@ import { getPlans, currencyForIp } from "@/lib/billing/plans";
 import { getClientIp } from "@/lib/clientIp";
 import { CURRENCY_NAMES } from "@/lib/billing/price";
 import { termById } from "@/lib/billing/terms";
+import { BILLING_FIELDS, billingComplete } from "@/lib/billing/billingDetails";
 
 // Subscriptions renew for up to 5 years (Razorpay needs a number of billing cycles)
 const YEARS_OF_RENEWALS = 5;
@@ -69,6 +70,12 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Please choose a plan: 3, 6 or 12 months." });
   }
 
+  // Every payment gets a GST invoice, which needs the customer's billing details (the billing page asks first)
+  const billing = await prisma.user.findUnique({ where: { id: user.id }, select: Object.fromEntries(BILLING_FIELDS.map((f) => [f, true])) });
+  if (!billingComplete(billing)) {
+    return res.status(400).json({ error: "Please add your billing details first: they go on your invoice.", needsBilling: true });
+  }
+
   let plan;
   try {
     const plans = await getPlans();
@@ -112,6 +119,9 @@ export default async function handler(req, res) {
       const customerPayload = {
         name: fullUser.name || fullUser.email.split("@")[0],
         email: fullUser.email,
+        // Razorpay may already have a customer with these details (an account deleted and made again with the same
+        // email, say): "0" returns that customer instead of refusing with "Customer already exists"
+        fail_existing: "0",
       };
       if (fullUser.telephone && String(fullUser.telephone).replace(/\D/g, "").length >= 10) {
         customerPayload.contact = String(fullUser.telephone).replace(/\s/g, "");

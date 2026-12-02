@@ -4,6 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import { AuthInput, AuthSelect, AuthAlert, AuthSuccess, PasswordStrength, FieldTick } from "@/components/auth/AuthShell";
 import CodeInput, { emptyCode } from "@/components/auth/CodeInput";
 import DeleteAccountModal from "@/components/dashboard/DeleteAccountModal";
+import BillingFields from "@/components/billing/BillingFields";
 import { SegmentedControl } from "@/components/dashboard/DashboardUi";
 import { AccountSkeleton } from "@/components/layout/PageSkeleton";
 import {
@@ -35,7 +36,7 @@ export async function getServerSideProps(context) {
   const { getUserFromRequest, accountRedirect } = await import('@/lib/auth');
   const user = await getUserFromRequest(context.req);
   // Signed out -> login; email not confirmed yet -> verification page
-  const redirect = accountRedirect(user);
+  const redirect = accountRedirect(user, context.resolvedUrl);
   if (redirect) return redirect;
   return {
     props: {
@@ -261,7 +262,7 @@ export default function AccountPage({ user: initialUser }) {
     billingCountry: "",
     taxId: "",
   });
-  const [billing, setBilling] = useState({ busy: false, error: "", success: "", shake: 0 });
+  const [billing, setBilling] = useState({ busy: false, error: "", success: "", shake: 0, fields: {} });
 
   // Load saved details and any email change waiting for its code
   const [loaded, setLoaded] = useState(false);
@@ -418,10 +419,10 @@ export default function AccountPage({ user: initialUser }) {
     }
   };
 
-  const onBilling = (e) => {
-    const { name, value } = e.target;
-    setBillingInfo((b) => ({ ...b, [name]: value }));
-    setBilling((s) => ({ ...s, error: "", success: "" }));
+  const onBilling = (name, value) => {
+    // A new country means a new set of states
+    setBillingInfo((b) => ({ ...b, [name]: value, ...(name === "billingCountry" && value !== b.billingCountry ? { billingState: "" } : {}) }));
+    setBilling((s) => ({ ...s, error: "", success: "", fields: { ...s.fields, [name]: undefined } }));
   };
 
   const saveBilling = async (e) => {
@@ -436,11 +437,15 @@ export default function AccountPage({ user: initialUser }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBilling((s) => ({ ...s, busy: false, error: data.error || "We couldn't save your billing details.", shake: s.shake + 1 }));
+        setBilling((s) => ({ ...s, busy: false, error: data.fields ? "" : data.error || "We couldn't save your billing details.", fields: data.fields || {}, shake: s.shake + 1 }));
         return;
       }
-      if (data.user) setUser((u) => ({ ...u, ...data.user }));
-      setBilling((s) => ({ ...s, busy: false, success: "Billing details saved." }));
+      if (data.user) {
+        setUser((u) => ({ ...u, ...data.user }));
+        // As saved: the country and state as the lists name them, a GSTIN in capitals
+        setBillingInfo((b) => ({ ...b, ...Object.fromEntries(Object.keys(b).map((key) => [key, data.user[key] ?? ""])) }));
+      }
+      setBilling((s) => ({ ...s, busy: false, success: "Billing details saved.", fields: {} }));
     } catch {
       setBilling((s) => ({ ...s, busy: false, error: "We couldn't reach the server. Please try again.", shake: s.shake + 1 }));
     }
@@ -673,21 +678,8 @@ export default function AccountPage({ user: initialUser }) {
           <Section icon={FaFileInvoice} title="Billing information" description="The name and address you'd like us to use for billing.">
             <AuthAlert shakeKey={billing.shake}>{billing.error}</AuthAlert>
             <AuthSuccess>{billing.success}</AuthSuccess>
-            <form onSubmit={saveBilling} className="space-y-5">
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <AuthInput id="billingName" name="billingName" label="Billing name" icon={FaUser} autoComplete="name" value={billingInfo.billingName} onChange={onBilling} />
-                <AuthInput id="billingCompany" name="billingCompany" label="Billing company" icon={FaBuilding} autoComplete="organization" value={billingInfo.billingCompany} onChange={onBilling} />
-                <div className="md:col-span-2">
-                  <AuthInput id="billingAddress" name="billingAddress" label="Billing address" icon={FaMapMarkerAlt} autoComplete="street-address" placeholder="Street and number" value={billingInfo.billingAddress} onChange={onBilling} />
-                </div>
-                <AuthInput id="billingCity" name="billingCity" label="City" icon={FaCity} autoComplete="address-level2" value={billingInfo.billingCity} onChange={onBilling} />
-                <AuthInput id="billingState" name="billingState" label="State / province" icon={FaMap} autoComplete="address-level1" value={billingInfo.billingState} onChange={onBilling} />
-                <AuthInput id="billingZipCode" name="billingZipCode" label="ZIP / postal code" icon={FaHashtag} autoComplete="postal-code" value={billingInfo.billingZipCode} onChange={onBilling} />
-                <AuthInput id="billingCountry" name="billingCountry" label="Country" icon={FaFlag} autoComplete="country-name" value={billingInfo.billingCountry} onChange={onBilling} />
-                <div className="md:col-span-2">
-                  <AuthInput id="taxId" name="taxId" label="Tax ID / VAT number" icon={FaFileInvoice} placeholder="Optional, e.g. GSTIN" value={billingInfo.taxId} onChange={onBilling} />
-                </div>
-              </div>
+            <form onSubmit={saveBilling} noValidate className="space-y-5">
+              <BillingFields values={billingInfo} onChange={onBilling} errors={billing.fields} idPrefix="account" />
               <SaveButton busy={billing.busy}>Save billing details</SaveButton>
             </form>
           </Section>

@@ -267,6 +267,13 @@ export default function UserDetail({ userId, href, showToast }) {
           <dl className="divide-y divide-indigo-950/[0.05]">
             <Row label="Now">{user.plan.label}</Row>
             <Row label="Free trial">{user.trialEndsAt ? `${fmtDate(user.trialStartedAt)} to ${fmtDate(user.trialEndsAt)}` : null}</Row>
+            <Row label="Trial reminders">
+              {[
+                user.trialEndingEmailAt && `Ending soon (${fmtDate(user.trialEndingEmailAt)})`,
+                user.trialEndedEmailAt && `Ended (${fmtDate(user.trialEndedEmailAt)})`,
+                user.trialLastEmailAt && `5 days after (${fmtDate(user.trialLastEmailAt)})`,
+              ].filter(Boolean).join(", ") || null}
+            </Row>
             <Row label="Paid plan">{user.subscriptionEndsAt ? `${planNameFor(user.subscriptionMonths)}, ${fmtDate(user.subscriptionStartedAt)} to ${fmtDate(user.subscriptionEndsAt)}` : null}</Row>
             <Row label="Cancelled">{user.subscriptionCancelledAt ? `${fmtDate(user.subscriptionCancelledAt)}${user.cancellationReason ? `: ${user.cancellationReason}` : ""}` : null}</Row>
             <Row label="Razorpay subscription">

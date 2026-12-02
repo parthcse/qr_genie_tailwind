@@ -43,7 +43,7 @@ export async function getServerSideProps(context) {
   const { getUserFromRequest, accountRedirect } = await import("@/lib/auth");
   const user = await getUserFromRequest(context.req);
   // Signed out -> login; email not confirmed yet -> verification page
-  const redirect = accountRedirect(user);
+  const redirect = accountRedirect(user, context.resolvedUrl);
   if (redirect) return redirect;
   return { props: {} };
 }

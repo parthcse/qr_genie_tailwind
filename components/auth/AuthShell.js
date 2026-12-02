@@ -166,25 +166,42 @@ export function AuthInput({ id, label, icon: Icon, error, right, required, hint,
 }
 
 /** Dropdown styled like AuthInput */
-export function AuthSelect({ id, label, icon: Icon, children, ...props }) {
+export function AuthSelect({ id, label, icon: Icon, children, error, required, ...props }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
         {label}
+        {required && <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>}
       </label>
       <div className="group relative">
         {Icon && (
-          <Icon className="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 transition-colors duration-200 group-focus-within:text-indigo-600" aria-hidden="true" />
+          <Icon
+            className={`pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 transition-colors duration-200 ${
+              error ? "text-red-400" : "text-slate-400 group-focus-within:text-indigo-600"
+            }`}
+            aria-hidden="true"
+          />
         )}
         <select
           id={id}
-          className={`block w-full appearance-none rounded-xl border border-slate-300 bg-white py-3 pr-10 text-base text-slate-900 shadow-sm transition duration-200 hover:border-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 sm:text-sm ${Icon ? "pl-10" : "pl-4"}`}
+          required={required}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`block w-full appearance-none rounded-xl border bg-white py-3 pr-10 text-base text-slate-900 shadow-sm transition duration-200 hover:border-slate-400 focus:outline-none focus:ring-4 sm:text-sm ${Icon ? "pl-10" : "pl-4"} ${
+            error ? "border-red-300 focus:border-red-400 focus:ring-red-100" : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+          }`}
           {...props}
         >
           {children}
         </select>
         <FaChevronDown className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" aria-hidden="true" />
       </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 flex items-center gap-1.5 text-sm text-red-600 motion-safe:animate-fade-up">
+          <FaExclamationCircle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }

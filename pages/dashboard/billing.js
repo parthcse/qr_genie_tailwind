@@ -4,6 +4,8 @@ import { useRouter } from "next/router";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import PaymentResultModal from "@/components/billing/PaymentResultModal";
 import CancelSubscriptionModal from "@/components/billing/CancelSubscriptionModal";
+import BillingDetailsModal from "@/components/billing/BillingDetailsModal";
+import { billingComplete } from "@/lib/billing/billingDetails";
 import PricingCards, { PaymentMethods } from "@/components/landing/PricingCards";
 import { FaCheck } from "react-icons/fa";
 import { FaqList } from "@/components/landing/LandingUi";
@@ -17,7 +19,7 @@ export async function getServerSideProps(context) {
   const { getUserFromRequest, accountRedirect } = await import('@/lib/auth');
   const user = await getUserFromRequest(context.req);
   // Signed out -> login; email not confirmed yet -> verification page
-  const redirect = accountRedirect(user);
+  const redirect = accountRedirect(user, context.resolvedUrl);
   if (redirect) return redirect;
   return {
     props: {},
@@ -217,6 +219,8 @@ export default function BillingPage() {
   const [account, setAccount] = useState(null);
   const [showCancel, setShowCancel] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
+  // The plan waiting for billing details (the step before payment), or null
+  const [billingFor, setBillingFor] = useState(null);
   // Razorpay shows its own failure screen with a retry; we only report the failure once the user closes checkout
   const lastPaymentFailure = useRef(null);
   const autoCheckoutDone = useRef(false);
@@ -277,8 +281,15 @@ export default function BillingPage() {
     });
   }
 
-  const handleBuyNow = async (term) => {
+  // billingSaved: the details were just saved by the billing step, so the account in state may not show them yet
+  const handleBuyNow = async (term, { billingSaved = false } = {}) => {
     if (!termById(term)) return;
+    // Every payment gets a GST invoice: ask for the billing details first if the account doesn't have them
+    if (!billingSaved && !billingComplete(account)) {
+      setPaymentResult(null);
+      setBillingFor(term);
+      return;
+    }
     setBuyingTerm(term);
     setPaymentResult(null);
     lastPaymentFailure.current = null;
@@ -291,6 +302,12 @@ export default function BillingPage() {
       });
       const checkout = await createRes.json().catch(() => ({}));
       if (!createRes.ok) {
+        // The server found the billing details incomplete (changed in another tab, say): ask for them
+        if (checkout.needsBilling) {
+          setBuyingTerm(null);
+          setBillingFor(term);
+          return;
+        }
         // 409: the price shown is for another location (e.g. a VPN was switched on); show the right one
         if (createRes.status === 409) loadPlans();
         setPaymentResult({
@@ -524,6 +541,19 @@ export default function BillingPage() {
         onCancelled={() => {
           loadAccount();
           loadPlans();
+        }}
+      />
+      <BillingDetailsModal
+        open={!!billingFor}
+        account={account}
+        currency={currency}
+        planLabel={billingFor ? termById(billingFor)?.planName : null}
+        onClose={() => setBillingFor(null)}
+        onSaved={(saved) => {
+          const term = billingFor;
+          setAccount((a) => ({ ...a, ...saved }));
+          setBillingFor(null);
+          handleBuyNow(term, { billingSaved: true });
         }}
       />
       <PaymentResultModal

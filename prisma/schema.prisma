@@ -43,6 +43,12 @@ model User {
   subscriptionCancelledAt DateTime? // set when the subscription was cancelled; it runs to subscriptionEndsAt and won't renew
   cancellationReason    String?   // what the customer said when cancelling (optional)
 
+  // Free-trial reminder emails (lib/billing/trialReminders.js): when each went, so each is sent once per trial.
+  // A new trial (given in the admin area) clears them.
+  trialEndingEmailAt    DateTime? // the day before the trial ends
+  trialEndedEmailAt     DateTime? // a day after it ended, if no plan was bought
+  trialLastEmailAt      DateTime? // five days after it ended: the last one
+
   // Set in the admin area: a suspended account can't sign in and its QR codes show a paused page until it's lifted
   suspendedAt           DateTime?
   suspendedReason       String?   // the admin's note, shown only in the admin area

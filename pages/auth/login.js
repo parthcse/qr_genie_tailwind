@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DASHBOARD_HOME } from "@/lib/site";
+import { DASHBOARD_HOME, safeReturnPath } from "@/lib/site";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaArrowRight } from "react-icons/fa";
@@ -67,8 +67,9 @@ export default function Login() {
         setSubmitting(false);
         return;
       }
-      // Accounts that haven't confirmed their email finish that first
-      router.push(data.emailVerified === false ? "/auth/verify-email" : DASHBOARD_HOME);
+      // Accounts that haven't confirmed their email finish that first; otherwise back to the dashboard page they asked
+      // for (?next=, e.g. the billing page from a trial reminder email), or the dashboard's first page
+      router.push(data.emailVerified === false ? "/auth/verify-email" : safeReturnPath(router.query.next) || DASHBOARD_HOME);
     } catch {
       fail("We couldn't reach the server. Check your connection and try again.");
       if (TURNSTILE_SITE_KEY) setTurnstileReset((n) => n + 1);
