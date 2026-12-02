@@ -23,6 +23,8 @@ import {
 import { TRIAL_DAYS } from "@/lib/billing/subscription";
 import { planNameFor } from "@/lib/billing/terms";
 import { DashboardContentSkeleton, SIDEBAR_PIN_KEY, isAdminPath, setAdminBase, useRouteTarget } from "@/components/layout/PageSkeleton";
+import ProfileNudge from "@/components/dashboard/ProfileNudge";
+import { DASHBOARD_HOME } from "@/lib/site";
 
 const createItem = { href: "/dashboard/create-qr", label: "Create QR code", icon: FaPlus };
 const navGroups = [
@@ -668,6 +670,8 @@ export default function DashboardLayout({ children, title, description, actions,
                   </Link>
                 </div>
               )}
+              {/* Optional personal details: a nudge on the dashboard's first page only */}
+              {showPlan && router.pathname === DASHBOARD_HOME && <ProfileNudge user={user} />}
               {children}
               </div>
             </main>
