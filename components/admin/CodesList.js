@@ -13,10 +13,11 @@ const STATUS_OPTIONS = [
   { value: "deleted", label: "Deleted" },
 ];
 
+// offReason (from the server) also covers active codes whose owner's plan has ended: scans already show a paused page
 function statusBadge(code) {
-  if (code.status === "ACTIVE") return <Badge tone="green">Active</Badge>;
   if (code.status === "DELETED") return <Badge tone="grey">Deleted</Badge>;
-  return <Badge tone="amber">{pauseReasonLabel(code.deactivatedReason) || "Paused"}</Badge>;
+  if (code.offReason) return <Badge tone="amber">{pauseReasonLabel(code.offReason) || "Paused"}</Badge>;
+  return <Badge tone="green">Active</Badge>;
 }
 
 export default function CodesList({ href, showToast }) {

@@ -449,6 +449,7 @@ Invoices are numbered `QG/<financial year>/<sequence>` (e.g. `QG/2026-27/0001`),
 - **Password reset** links to the user.
 - **Email confirmation code** after sign-up, to the new address when changing the email, or when a new code is requested; after a change, a **notice to the old address**.
 - **Contact-form messages** to `CONTACT_NOTIFY_EMAIL`, or the support address (`SUPPORT_EMAIL` in `lib/site.js`) when it's empty, with Reply-To set to the sender. Every message is also saved in `ContactMessage` first.
+- **Trial reactivated** (`sendTrialReactivatedEmail`), when an admin gives someone a new free trial: how many days, until when, that their codes work again, and *Subscribe Now* to keep them working after.
 - **Free-trial reminders** to people who haven't bought a plan: the day before the trial ends, a day after and five days after (see [Plans and the free trial](#plans-and-the-free-trial)).
 - **Plan emails** (`lib/billing/subscriptionEmails.js`), when someone subscribes or a renewal payment goes through:
   - to the customer: *Your QR-Genie 12-month plan is active* (or 3- / 6-month: plan, price, amount paid, payment method, the date the paid months start when bought during the free days, start and next renewal dates, payment and subscription IDs, what's included, links to the dashboard, billing, cancelling and the refund policy; replies go to support), or *Payment received: your plan is renewed* for later payments;
@@ -480,7 +481,7 @@ Every admin API is wrapped in `adminApi` (`lib/admin/access.js`): role check, me
 |---|---|
 | Overview | Users (new this week and month), paying, on trial, open messages, revenue this month and all time (₹ and $), QR codes, scans; newest sign-ups, latest payments, recent admin actions. |
 | Users | Search (email, name, company) and filters (trial, paying, cancelled, plan ended, email not confirmed, suspended, admins). A user's page: account, plan, profile and billing, codes, payments, messages and their admin history. |
-| QR codes | Every user's codes: search (name, short link, destination, owner's email), status and type filters; pause, resume, delete. |
+| QR codes | Every user's codes: search (name, short link, destination, owner's email), status and type filters; pause, resume, delete. A code's badge says why scans show a paused page, including codes the database still calls active because their owner hasn't signed in since the plan ended (`offReason`). Resuming a code whose owner's plan has ended is refused: reactivate the trial or change the plan instead. |
 | Payments | Revenue totals and every invoice (search by number, payment ID or customer); an invoice opens with its payment as Razorpay has it now (refunded so far, each refund), the PDF, and **Refund**. |
 | Messages | Contact-form messages: open, handled or all; reply by email (opens your email app with the message quoted), mark handled, reopen, delete. The menu shows how many are open. |
 | Activity log | Every change made in the admin area, who made it and when (`AdminAction`). Unlocking is logged too. |
@@ -489,6 +490,7 @@ Every admin API is wrapped in `adminApi` (`lib/admin/access.js`): role check, me
 
 - **Edit profile and billing details.** A new email address passes the sign-up checks, must be free, and becomes unconfirmed: they confirm it with a code at their next sign-in.
 - **Change plan:** a paid plan until a date (free months, or a payment made another way; nothing is charged), a free trial until a date, or end access now. Their codes follow straight away (`pauseActiveQrCodes` / `restorePlanPausedQrCodes`). An account with a running Razorpay subscription can't be put on a trial or ended until the subscription is cancelled, and a later end date it's given is reset by its next renewal.
+- **Reactivate trial** (for someone whose trial or plan has ended, not while a paid plan runs or while suspended): a new free trial starting today, `TRIAL_DAYS` by default (1 to 30). The codes the plan ending paused come back on at once (codes they paused themselves stay paused), the trial reminders start again, and unless unticked they get *Your QR-Genie free trial is active again* with a link to their dashboard. The user page offers it in the Plan card and, when codes are off because the trial ended, above their codes.
 - **Cancel the subscription:** `cancelSubscriptionForUser`, as on the billing page (including the full refund during the free days), and the customer gets the usual email.
 - **Mark the email confirmed, sign out everywhere** (bumps `sessionVersion`), **send a password reset link.**
 - **Suspend / lift** (see [Accounts and sign-in](#accounts-and-sign-in)). Lifting brings back the codes the suspension paused, unless their plan has ended meanwhile.

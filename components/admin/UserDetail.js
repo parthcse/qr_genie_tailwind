@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { FaArrowLeft, FaBan, FaEnvelope, FaExternalLinkAlt, FaFilePdf, FaKey, FaPen, FaSignOutAlt, FaTrashAlt, FaUndo, FaCheck } from "react-icons/fa";
+import { FaArrowLeft, FaBan, FaEnvelope, FaExternalLinkAlt, FaFilePdf, FaKey, FaPen, FaRedo, FaSignOutAlt, FaTrashAlt, FaUndo, FaCheck } from "react-icons/fa";
 import { DetailsSkeleton } from "@/components/layout/PageSkeleton";
 import { ACTION_LABELS, money, pauseReasonLabel } from "@/lib/admin/labels";
 import { planNameFor } from "@/lib/billing/terms";
+import { TRIAL_DAYS } from "@/lib/billing/subscription";
 import { qrTypeLabel } from "@/lib/qr/qrTypes";
 import { CONTACT_TOPICS } from "@/lib/site";
 import {
@@ -171,6 +172,46 @@ function NoteConfirm({ open, onClose, title, children, label, confirmLabel, dang
   );
 }
 
+/** A new free trial from today: how many days (the usual trial length to start with), and whether to email them */
+function ReactivateTrialModal({ open, onClose, user, pausedCodes, onConfirm }) {
+  const [days, setDays] = useState(String(TRIAL_DAYS));
+  const [email, setEmail] = useState(true);
+  const n = Number.parseInt(days, 10);
+  const valid = Number.isInteger(n) && n >= 1 && n <= 30;
+  const until = valid ? new Date(Date.now() + n * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
+  return (
+    <ConfirmModal
+      open={open}
+      onClose={() => {
+        setDays(String(TRIAL_DAYS));
+        setEmail(true);
+        onClose();
+      }}
+      title="Reactivate their free trial?"
+      confirmLabel="Reactivate trial"
+      onConfirm={() => {
+        if (!valid) throw new Error("Choose between 1 and 30 days.");
+        return onConfirm({ days: n, email });
+      }}
+    >
+      <p>
+        {user.name || user.email} gets a new free trial starting today{until ? `, until ${until}` : ""}.
+        {pausedCodes > 0 && ` Their ${pausedCodes === 1 ? "paused code comes" : `${pausedCodes} paused codes come`} back on straight away.`} Codes they paused
+        themselves stay paused. The trial reminder emails start again for the new trial.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Days" hint="1 to 30">
+          <input type="number" min={1} max={30} value={days} onChange={(event) => setDays(event.target.value)} className={inputClass} />
+        </Field>
+      </div>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={email} onChange={(event) => setEmail(event.target.checked)} className="mt-1 accent-indigo-600" />
+        <span>Email them that their free trial is active again, with a link to their dashboard</span>
+      </label>
+    </ConfirmModal>
+  );
+}
+
 export default function UserDetail({ userId, href, showToast }) {
   const router = useRouter();
   const request = useAdminRequest();
@@ -200,6 +241,9 @@ export default function UserDetail({ userId, href, showToast }) {
     else reload();
   };
   const quick = (action) => act(action).catch((err) => showToast(err.message, "error"));
+  // A new free trial for someone whose trial or plan has ended (not while a paid plan runs, nor while suspended)
+  const canReactivate = !isAdmin && !running && !user.suspendedAt && !["SUBSCRIPTION_ACTIVE", "TRIAL_ACTIVE"].includes(user.status);
+  const planPaused = codes.filter((code) => ["TRIAL_EXPIRED", "SUBSCRIPTION_EXPIRED"].includes(code.offReason)).length;
   const codeAction = (id, action) =>
     request(`qrs/${id}`, { method: "POST", body: { action } })
       .then((result) => {
@@ -258,8 +302,9 @@ export default function UserDetail({ userId, href, showToast }) {
         <Card
           title="Plan"
           action={!isAdmin && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               {running && <Button size="sm" variant="dangerSoft" onClick={() => setDialog("cancel")}>Cancel subscription</Button>}
+              {canReactivate && <Button size="sm" variant="primary" onClick={() => setDialog("reactivate")}><FaRedo className="h-3 w-3" /> Reactivate trial</Button>}
               <Button size="sm" onClick={() => setDialog("plan")}>Change plan</Button>
             </div>
           )}
@@ -297,6 +342,15 @@ export default function UserDetail({ userId, href, showToast }) {
       </div>
 
       <Card title={`QR codes (${codes.length})`} action={codes.length > 0 && <Link href={href(`qr-codes?q=${encodeURIComponent(user.email)}`)} className="text-xs font-medium !text-indigo-700 hover:underline">Open in QR codes</Link>} padded={false}>
+        {canReactivate && planPaused > 0 && (
+          <div className="mx-4 mb-2 flex flex-col gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-inset ring-amber-200 sm:mx-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-amber-900">
+              {planPaused === 1 ? "1 code is" : `${planPaused} codes are`} paused because their {user.status === "TRIAL_EXPIRED" ? "free trial" : "plan"} ended.
+              Reactivating the trial switches {planPaused === 1 ? "it" : "them"} back on.
+            </p>
+            <Button size="sm" variant="primary" className="flex-none" onClick={() => setDialog("reactivate")}><FaRedo className="h-3 w-3" /> Reactivate trial</Button>
+          </div>
+        )}
         {codes.length ? (
           <ul className="divide-y divide-indigo-950/[0.05] pb-1">
             {codes.map((code) => (
@@ -307,7 +361,7 @@ export default function UserDetail({ userId, href, showToast }) {
                     {qrTypeLabel(code.type)}, {code.linkType === "STATIC" ? "static" : `/r/${code.slug}`}, {fmtNumber(code.scanCount)} scans
                   </span>
                 </span>
-                <Badge tone={code.status === "ACTIVE" ? "green" : "amber"}>{code.status === "ACTIVE" ? "Active" : pauseReasonLabel(code.deactivatedReason) || "Paused"}</Badge>
+                <Badge tone={code.offReason ? "amber" : "green"}>{code.offReason ? pauseReasonLabel(code.offReason) || "Paused" : "Active"}</Badge>
                 {code.linkType !== "STATIC" && (code.status === "ACTIVE" ? (
                   <Button size="sm" variant="ghost" onClick={() => codeAction(code.id, "pause")}>Pause</Button>
                 ) : (
@@ -382,6 +436,7 @@ export default function UserDetail({ userId, href, showToast }) {
 
       <EditProfileModal open={dialog === "profile"} onClose={close} user={user} onSave={(form) => act("profile", form)} />
       <ChangePlanModal open={dialog === "plan"} onClose={close} user={user} onSave={(body) => act("plan", body)} />
+      <ReactivateTrialModal open={dialog === "reactivate"} onClose={close} user={user} pausedCodes={planPaused} onConfirm={(body) => act("reactivate-trial", body)} />
       <ConfirmModal open={dialog === "verify"} onClose={close} title="Mark email confirmed?" confirmLabel="Mark confirmed" onConfirm={() => act("verify-email")}>
         <p>Only do this when you know {user.email} is theirs: they won't need to enter the code we emailed.</p>
       </ConfirmModal>
