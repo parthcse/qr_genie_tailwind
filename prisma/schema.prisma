@@ -172,8 +172,27 @@ model ContactMessage {
   createdAt DateTime @default(now())
   handledAt DateTime? // marked handled in the admin area
   handledBy String?   // email of the admin who marked it
+  lastActivityAt DateTime @default(now()) // the message or its latest reply: the admin inbox's order
+  replies   ContactReply[]
 
   @@index([createdAt])
+  @@index([lastActivityAt])
+}
+
+// The conversation after a contact message (lib/admin/messages.js): our replies, emailed from the admin area, and the
+// customer's answers from the "Reply online" page (/contact/reply/<token>). Deleted with the message.
+model ContactReply {
+  id               String         @id @default(cuid())
+  contactMessage   ContactMessage @relation(fields: [contactMessageId], references: [id], onDelete: Cascade)
+  contactMessageId String
+  fromAdmin        Boolean        // true: we sent it; false: the customer wrote it
+  authorEmail      String         // the admin who sent it, or the customer
+  subject          String?        // our replies' email subject
+  body             String
+  emailMessageId   String?        // the Message-ID header of the email we sent, so the next reply threads under it
+  createdAt        DateTime       @default(now())
+
+  @@index([contactMessageId, createdAt])
 }
 
 // Every change made in the admin area (lib/admin/log.js). No links to other tables, so an entry stays readable after

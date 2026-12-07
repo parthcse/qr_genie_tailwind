@@ -6,12 +6,13 @@ import { isRateLimited } from "@/lib/rateLimit";
 import { sendContactNotification } from "@/lib/email";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { SUPPORT_EMAIL, CONTACT_TOPICS } from "@/lib/site";
+import { contactInbox } from "@/lib/contactReplies";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TEN_MINUTES = 10 * 60 * 1000;
 
-// Where contact-form messages are emailed: CONTACT_NOTIFY_EMAIL (comma-separated for several), else the support inbox
-const contactRecipients = () => (process.env.CONTACT_NOTIFY_EMAIL || "").trim().replace(/^["']|["']$/g, "") || SUPPORT_EMAIL;
+// Where contact-form messages are emailed: CONTACT_NOTIFY_EMAIL, else the support inbox (lib/contactReplies.js)
+const contactRecipients = contactInbox;
 
 /**
  * POST /api/contact — save a contact-form message and forward it to CONTACT_NOTIFY_EMAIL (else the support inbox).

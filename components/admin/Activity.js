@@ -11,6 +11,7 @@ function detailText(action) {
   if (action.action === "user.plan") return `${d.from} to ${d.to}${d.note ? ` (${d.note})` : ""}`;
   if (action.action === "user.reactivate_trial") return `${d.days} days, until ${new Date(d.until).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}; ${d.codesOn} ${d.codesOn === 1 ? "code" : "codes"} back on${d.emailed === true ? "; emailed" : d.emailed === false ? "; email failed" : ""}`;
   if (action.action === "user.profile") return d.newEmail ? `Email ${d.oldEmail} to ${d.newEmail}` : d.fields ? `Changed ${d.fields.join(", ")}` : "";
+  if (action.action === "message.reply") return d.subject ? `"${d.subject}"` : "";
   if (d.reason) return d.reason;
   if (d.note) return d.note;
   if (d.owner) return `Owner ${d.owner}`;
