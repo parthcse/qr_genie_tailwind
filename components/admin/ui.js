@@ -119,11 +119,12 @@ export function initials(name, email) {
 
 /* ---- Building blocks ---- */
 
+// padded={false}: the content (a list) runs edge to edge; the title still keeps a gap under it, so nothing touches it
 export function Card({ title, action, children, className = "", padded = true }) {
   return (
     <section className={`glass rise rounded-2xl ${padded ? "p-4 sm:p-5" : ""} ${className}`}>
       {(title || action) && (
-        <div className={`flex items-center justify-between gap-3 ${padded ? "mb-3" : "px-4 pt-4 sm:px-5"}`}>
+        <div className={`flex items-center justify-between gap-3 ${padded ? "mb-3" : "px-4 pb-3 pt-4 sm:px-5"}`}>
           {title && <h2 className="text-sm font-semibold text-gray-900">{title}</h2>}
           {action}
         </div>
