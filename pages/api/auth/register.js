@@ -8,8 +8,20 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import { checkAccountEmail } from "@/lib/emailCheck";
 import { sendVerificationCode } from "@/lib/emailVerification";
 import { TRIAL_DAYS } from "@/lib/billing/subscription";
+import { adminRecipients } from "@/lib/billing/subscriptionEmails";
+import { sendNewUserAdminEmail } from "@/lib/email";
+import { getGeoFromIp } from "@/lib/geoIp";
 
 const HOUR = 60 * 60 * 1000;
+
+/** "New sign-up" email to the admin, in the background: a failure here never affects the sign-up */
+function notifyAdmin(user, ip, trialDays) {
+  (async () => {
+    const totalUsers = await prisma.user.count();
+    const { country } = getGeoFromIp(ip);
+    await sendNewUserAdminEmail({ to: adminRecipients(), user, country, trialDays, totalUsers });
+  })().catch((err) => console.error("Register: admin notice failed:", err.message));
+}
 
 /**
  * POST /api/auth/register
@@ -81,6 +93,7 @@ export default async function handler(req, res) {
       console.error("Register: verification email failed:", err.message);
       return false;
     });
+    notifyAdmin(user, ip, trialDays);
     return res.status(201).json({ success: true, id: user.id, email: user.email, needsVerification: true, codeSent, message: "Account created successfully" });
   } catch (error) {
     if (error.code === "P2002") {

@@ -15,6 +15,8 @@ import { socialProfileLink } from "@/lib/qr/socialPlatforms";
 import { actionPayload, isActionType } from "@/lib/qr/qrActions";
 
 import { canCreateQR, checkQRCodeLimit, getUserSubscriptionStatus } from "@/lib/billing/subscription";
+import { adminRecipients } from "@/lib/billing/subscriptionEmails";
+import { sendFirstQrAdminEmail } from "@/lib/email";
 const WIFI_SECURITY = new Set(["WPA", "WEP", "WPA-EAP", "nopass"]);
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 // Saved in the database: the design's logo and a hosted page's photo (each up to 150 KB as a data URL) plus the rest
@@ -27,6 +29,19 @@ function normalizeUrl(u) {
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   // Default to https
   return "https://" + trimmed;
+}
+
+/** "First QR code" email to the admin when this was the person's first code ever; never affects the response */
+function notifyFirstCode(user, code, details) {
+  (async () => {
+    const total = await prisma.qRCode.count({ where: { userId: user.id } });
+    if (total !== 1) return;
+    const { status, daysLeft, planName } = getUserSubscriptionStatus(user);
+    const plan = status === "TRIAL_ACTIVE" ? `Free trial, ${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : planName || status;
+    // Wi-Fi codes hold the network password: leave it out of the email
+    const target = details.typeLabel === "WiFi" ? "A Wi-Fi network" : details.target;
+    await sendFirstQrAdminEmail({ to: adminRecipients(), user, code: { name: code.name, ...details, target }, plan });
+  })().catch((err) => console.error("Create QR: admin notice failed:", err.message));
 }
 
 // Refuse oversized requests before reading them (a 150 KB logo, a 150 KB page photo and the form fit comfortably)
@@ -384,6 +399,11 @@ export default async function handler(req, res) {
       pngDataUrl = null;
     }
 
+
+  // Someone's very first code (deleted ones count, so it's sent once): a note to the admin, in the background
+  if (user.role !== "admin") {
+    notifyFirstCode(user, code, { typeLabel: typeInfo.label, linkType, shortLink: linkType === "STATIC" ? null : dynamicUrl, target: targetUrl });
+  }
 
   return res.status(200).json({
     id: code.id,

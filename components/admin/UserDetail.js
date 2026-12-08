@@ -316,7 +316,7 @@ export default function UserDetail({ userId, href, showToast }) {
               {[
                 user.trialEndingEmailAt && `Ending soon (${fmtDate(user.trialEndingEmailAt)})`,
                 user.trialEndedEmailAt && `Ended (${fmtDate(user.trialEndedEmailAt)})`,
-                user.trialLastEmailAt && `5 days after (${fmtDate(user.trialLastEmailAt)})`,
+                user.trialLastEmailAt && `3 days after (${fmtDate(user.trialLastEmailAt)})`,
               ].filter(Boolean).join(", ") || null}
             </Row>
             <Row label="Paid plan">{user.subscriptionEndsAt ? `${planNameFor(user.subscriptionMonths)}, ${fmtDate(user.subscriptionStartedAt)} to ${fmtDate(user.subscriptionEndsAt)}` : null}</Row>

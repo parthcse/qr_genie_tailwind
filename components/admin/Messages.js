@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link from "next/link";
-import { FaCheck, FaPaperPlane, FaReply, FaTrashAlt, FaUndo } from "react-icons/fa";
+import { FaCheck, FaInbox, FaPaperPlane, FaReply, FaSyncAlt, FaTrashAlt, FaUndo } from "react-icons/fa";
 import { SegmentedControl } from "@/components/dashboard/DashboardUi";
 import { Badge, Button, Card, ConfirmModal, Empty, ErrorNote, Field, Pager, RowsSkeleton, SearchBox, fmtDateTime, inputClass, timeAgo, useAdminData, useAdminRequest, useQueryState } from "./ui";
 
@@ -22,8 +22,48 @@ function Bubble({ ours, who, when, subject, children }) {
   );
 }
 
+/**
+ * Whether customers' emailed answers are being read into the conversations (lib/inboxSync.js): when the mailbox was
+ * last checked, "Check now", and why the last check failed if it did
+ */
+function InboxStatus({ inbox, onCheck }) {
+  const [busy, setBusy] = useState(false);
+  if (!inbox) return null;
+  if (!inbox.configured) {
+    return (
+      <p className="rise text-xs text-gray-600">
+        Customers&apos; emailed answers will show up in these conversations once the mailbox&apos;s IMAP settings are added to the server.
+      </p>
+    );
+  }
+  const check = async () => {
+    setBusy(true);
+    try {
+      await onCheck();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rise flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+      <span className="inline-flex items-center gap-1.5">
+        <FaInbox className="h-3 w-3 text-indigo-400" aria-hidden="true" />
+        Answers to {inbox.address} come in here every 2 minutes{inbox.checkedAt ? `, last checked ${timeAgo(inbox.checkedAt)}` : ""}.
+      </span>
+      <Button size="sm" variant="ghost" onClick={check} disabled={busy}>
+        <FaSyncAlt className={`h-3 w-3 ${busy ? "motion-safe:animate-spin" : ""}`} /> {busy ? "Checking…" : "Check now"}
+      </Button>
+      {inbox.lastError && (
+        <span className="w-full rounded-lg bg-amber-50 px-3 py-2 text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">
+          The mailbox couldn&apos;t be read: {inbox.lastError}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** Writing a reply in the page; sending emails it (from the site's address) and adds it to the conversation */
-function Composer({ message, from, onSend, onCancel }) {
+function Composer({ message, from, inbox, onSend, onCancel }) {
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [body, setBody] = useState(() => greeting(message.name));
   const [quote, setQuote] = useState(true);
@@ -80,7 +120,10 @@ function Composer({ message, from, onSend, onCancel }) {
           Mark as handled after sending
         </label>
       </div>
-      <p className="text-xs text-gray-500">The email includes a “reply online” link, so their answer shows up here.</p>
+      <p className="text-xs text-gray-500">
+        It goes as a normal email{from ? ` from ${from}` : ""}.
+        {inbox?.configured ? " When they answer, it arrives in that mailbox and shows up here too." : " Their answer arrives in that mailbox."}
+      </p>
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button size="sm" onClick={onCancel} disabled={busy}>Cancel</Button>
@@ -123,6 +166,18 @@ export default function Messages({ href, showToast, refreshCounts }) {
         />
         <SearchBox value={query.q} onChange={(q) => setQuery({ q })} placeholder="Search by name, email or text" />
       </div>
+      <InboxStatus
+        inbox={data?.inbox}
+        onCheck={() =>
+          request("messages", { method: "POST", body: { action: "check-inbox" } })
+            .then((result) => showToast(result.message))
+            .catch((err) => showToast(err.message, "error"))
+            .finally(() => {
+              reload();
+              refreshCounts();
+            })
+        }
+      />
       <ErrorNote message={error} onRetry={reload} />
       {loading && !data ? (
         <Card padded={false}><RowsSkeleton rows={4} /></Card>
@@ -167,6 +222,7 @@ export default function Messages({ href, showToast, refreshCounts }) {
                   <Composer
                     message={message}
                     from={data.from}
+                    inbox={data.inbox}
                     onCancel={() => setReplying(null)}
                     onSend={(body) => act(message, "reply", body).then(() => setReplying(null))}
                   />

@@ -180,7 +180,7 @@ model ContactMessage {
 }
 
 // The conversation after a contact message (lib/admin/messages.js): our replies, emailed from the admin area, and the
-// customer's answers from the "Reply online" page (/contact/reply/<token>). Deleted with the message.
+// customer's answers, read from the mailbox (lib/inboxSync.js). Deleted with the message.
 model ContactReply {
   id               String         @id @default(cuid())
   contactMessage   ContactMessage @relation(fields: [contactMessageId], references: [id], onDelete: Cascade)
@@ -189,10 +189,21 @@ model ContactReply {
   authorEmail      String         // the admin who sent it, or the customer
   subject          String?        // our replies' email subject
   body             String
-  emailMessageId   String?        // the Message-ID header of the email we sent, so the next reply threads under it
+  emailMessageId   String?        // Message-ID header: of the email we sent (the next reply threads under it), or of the customer's email read from the inbox (so it's added once)
   createdAt        DateTime       @default(now())
 
   @@index([contactMessageId, createdAt])
+  @@index([emailMessageId])
+}
+
+// How far the site has read a mailbox (lib/inboxSync.js): the IMAP UIDs up to lastUid have been looked at. A new
+// uidValidity means the mailbox was rebuilt and its UIDs start again.
+model MailboxState {
+  id          String    @id // the mailbox, e.g. INBOX
+  uidValidity String?
+  lastUid     Int       @default(0)
+  checkedAt   DateTime?
+  lastError   String?   // why the last check failed, for the admin area; null when it worked
 }
 
 // Every change made in the admin area (lib/admin/log.js). No links to other tables, so an entry stays readable after
