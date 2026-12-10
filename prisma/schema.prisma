@@ -45,9 +45,10 @@ model User {
 
   // Free-trial reminder emails (lib/billing/trialReminders.js): when each went, so each is sent once per trial.
   // A new trial (given in the admin area) clears them.
-  trialEndingEmailAt    DateTime? // the day before the trial ends
-  trialEndedEmailAt     DateTime? // a day after it ended, if no plan was bought
-  trialLastEmailAt      DateTime? // five days after it ended: the last one
+  trialEndingEmailAt    DateTime? // 2 days (48 hours) before the trial ends
+  trialTomorrowEmailAt  DateTime? // 24 hours before the trial ends
+  trialEndedEmailAt     DateTime? // as soon as it has ended, if no plan was bought
+  trialLastEmailAt      DateTime? // 3 days after it ended: the last one
 
   // Set in the admin area: a suspended account can't sign in and its QR codes show a paused page until it's lifted
   suspendedAt           DateTime?

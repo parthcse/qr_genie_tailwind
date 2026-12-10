@@ -314,7 +314,8 @@ export default function UserDetail({ userId, href, showToast }) {
             <Row label="Free trial">{user.trialEndsAt ? `${fmtDate(user.trialStartedAt)} to ${fmtDate(user.trialEndsAt)}` : null}</Row>
             <Row label="Trial reminders">
               {[
-                user.trialEndingEmailAt && `Ending soon (${fmtDate(user.trialEndingEmailAt)})`,
+                user.trialEndingEmailAt && `2 days before (${fmtDate(user.trialEndingEmailAt)})`,
+                user.trialTomorrowEmailAt && `1 day before (${fmtDate(user.trialTomorrowEmailAt)})`,
                 user.trialEndedEmailAt && `Ended (${fmtDate(user.trialEndedEmailAt)})`,
                 user.trialLastEmailAt && `3 days after (${fmtDate(user.trialLastEmailAt)})`,
               ].filter(Boolean).join(", ") || null}
