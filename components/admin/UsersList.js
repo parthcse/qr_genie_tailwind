@@ -2,9 +2,10 @@ import Link from "next/link";
 import { FaChevronRight } from "react-icons/fa";
 import { USER_FILTERS } from "@/lib/admin/labels";
 import { Avatar, Badge, Card, Empty, ErrorNote, Pager, RowsSkeleton, SearchBox, Select, fmtDate, fmtNumber, useAdminData, useQueryState } from "./ui";
+import { PeriodPicker, PeriodSummary } from "./UsersPeriod";
 
 export default function UsersList({ href }) {
-  const [query, setQuery, qs] = useQueryState(href("users"), ["q", "filter", "page"]);
+  const [query, setQuery, qs] = useQueryState(href("users"), ["q", "filter", "period", "from", "to", "page"]);
   const { data, error, loading, reload } = useAdminData(`users${qs ? `?${qs}` : ""}`);
 
   return (
@@ -13,6 +14,8 @@ export default function UsersList({ href }) {
         <SearchBox value={query.q} onChange={(q) => setQuery({ q })} placeholder="Search by email, name or company" />
         <Select label="Show" value={query.filter} onChange={(filter) => setQuery({ filter })} options={USER_FILTERS} />
       </div>
+      <PeriodPicker query={query} setQuery={setQuery} />
+      <PeriodSummary query={query} setQuery={setQuery} />
       <ErrorNote message={error} onRetry={reload} />
       <Card padded={false}>
         {loading && !data ? (
@@ -32,6 +35,7 @@ export default function UsersList({ href }) {
                       {user.name ? user.email : "No name"}
                       {user.company ? `, ${user.company}` : ""}
                     </span>
+                    <span className="block text-xs text-gray-600 md:hidden">Joined {fmtDate(user.createdAt)}</span>
                   </span>
                   <span className="hidden flex-none text-right text-xs text-gray-600 md:block">
                     <span className="block tabular-nums">
@@ -48,7 +52,7 @@ export default function UsersList({ href }) {
             ))}
           </ul>
         ) : (
-          <Empty title="No users match" text={query.q || query.filter ? "Try another search or filter." : "Accounts appear here as people sign up."} />
+          <Empty title="No users match" text={query.q || query.filter || query.period || query.from || query.to ? "Try other dates, another search or another filter." : "Accounts appear here as people sign up."} />
         )}
       </Card>
       {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery({ page: String(page) })} />}
