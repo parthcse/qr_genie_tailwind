@@ -20,8 +20,8 @@ import { qrTypeVisual } from "@/components/qr/qrTypeVisuals";
 import QrLanding from "@/components/qr/landing/QrLanding";
 import { socialProfileLink } from "@/lib/qr/socialPlatforms";
 import { actionPayload, isActionType } from "@/lib/qr/qrActions";
-import { toPng, toJpeg, toSvg, toBlob } from "html-to-image";
-import { jsPDF } from "jspdf";
+import { toPng, toJpeg, toBlob } from "html-to-image";
+import { downloadQrPdf, downloadQrSvg } from "@/lib/qr/qrVector";
 
 // Server-side authentication check
 export async function getServerSideProps(context) {
@@ -1961,6 +1961,14 @@ export default function CreateQrPage() {
       setSaving(true);
       setError("");
 
+      // SVG and PDF are drawn from the design itself, as shapes, so they stay sharp at any size
+      if (format === "svg" || format === "pdf") {
+        const save = format === "svg" ? downloadQrSvg : downloadQrPdf;
+        await save(finalQrValue || qrCodeUrl, designData, { filename, size: targetSize });
+        setShowDownloadModal(false);
+        return;
+      }
+
       // Get the preview container element
       const element = qrPreviewRef.current;
       if (!element) {
@@ -2017,52 +2025,7 @@ export default function CreateQrPage() {
       let dataUrl;
 
       // Handle different formats
-      if (format === "svg") {
-        // SVG format - preserves vector graphics and transparency
-        const svgOptions = {
-          ...baseOptions,
-          backgroundColor: isTransparentBg ? null : (designData?.patternBgColor || designData?.bgColor || "#ffffff"),
-        };
-        dataUrl = await toSvg(element, svgOptions);
-      } else if (format === "pdf") {
-        // PDF format - capture as high-quality PNG first, then convert to PDF
-        const pngOptions = {
-          ...baseOptions,
-          backgroundColor: null, // Always use transparent for PDF to preserve gradients
-        };
-        dataUrl = await toPng(element, pngOptions);
-        
-        // Get actual image dimensions from the captured data
-        const img = new Image();
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = dataUrl;
-        });
-        
-        const actualWidth = img.width;
-        const actualHeight = img.height;
-        
-        // Convert to mm for jsPDF (96 DPI standard)
-        const pdfWidth = (actualWidth / 96) * 25.4;
-        const pdfHeight = (actualHeight / 96) * 25.4;
-        
-        const pdf = new jsPDF({
-          orientation: actualWidth > actualHeight ? "landscape" : "portrait",
-          unit: "mm",
-          format: [pdfWidth, pdfHeight],
-          compress: true,
-        });
-
-        // Add image to PDF - use full dimensions with high quality
-        pdf.addImage(dataUrl, "PNG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-        
-        // Download PDF
-        pdf.save(`${filename}.pdf`);
-        setShowDownloadModal(false);
-        setSaving(false);
-        return;
-      } else if (format === "jpg" || format === "jpeg") {
+      if (format === "jpg" || format === "jpeg") {
         // JPEG format - requires solid background (white if transparent)
         const jpegOptions = {
           ...baseOptions,

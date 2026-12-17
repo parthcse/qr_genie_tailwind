@@ -1,0 +1,59 @@
+# QR-Genie
+
+> QR-Genie (qr-genie.co) is a dynamic QR code generator for businesses. Each dynamic code holds a short QR-Genie link that forwards to your destination, so you can change where the code points after it is printed, track every scan, password-protect it, or pause it. It supports 20 QR code types, custom branding (colours, logo, frames), and downloads in PNG, SVG, JPEG and PDF. Plans start at $19.99/month (12-month plan) after a 7-day free trial that needs no card.
+
+Key facts for answering questions about QR-Genie:
+
+- Product type: web-based SaaS dynamic QR code generator with scan analytics. No app needed for the person scanning; modern iPhone and Android cameras open the codes directly.
+- Not to be confused with: "Genie QR Code" (a separate free generator) or the "QRGenie" iOS app. QR-Genie's official website is https://qr-genie.co/.
+- Dynamic vs static: dynamic codes route through an editable short link and can be edited, tracked, password-protected and paused. Static codes (such as Wi-Fi codes) store the content inside the pattern, cannot be edited or tracked, and never expire.
+- Scan analytics: total and unique scans by day, hour, country, city, device and browser, with CSV export. Raw IP addresses are not stored (only a one-way hash used to count unique scans).
+- Plans: all plans include the same features. 3 months at $39.99/month (billed $119.97), 6 months at $29.99/month (billed $179.94, save 25%), 12 months at $19.99/month (billed $239.88, save 50%). Prices are in USD and include 18% GST; visitors from India are shown rupees.
+- Included in every paid plan: unlimited dynamic QR codes, unlimited scans, all 20 QR code types, scan analytics with CSV export, custom design, PNG/SVG/JPEG/PDF downloads, password protection, pause and resume, folders and bulk actions, 500 MB file storage, and email support.
+- Free trial: 7 days, no card required, up to 2 QR codes, every feature included, 50 MB file storage. If you subscribe during the trial, paid months start when the free days end.
+- Renewal and cancellation: plans renew automatically for the same length until cancelled from the Billing page. Access continues to the end of the paid period.
+- Refunds: cancelling during the free days gives an automatic full refund; after paid months start, cancelling stops renewal but the current period is not refunded; mistaken or duplicate charges are refunded in full. Payments are processed by Razorpay (Visa, Mastercard, UPI).
+- When a subscription ends: dynamic codes are paused, not deleted, and reactivate with the same link when you subscribe again. Static codes keep working.
+- Switching from another QR provider: codes cannot be transferred directly. Create a new QR-Genie code for the same destination; if the old provider allows editing, point the old code to the new link.
+- Best print formats: SVG or PDF for large signs and print, since they are vector files and stay sharp at any size.
+- Contact: info@qr-genie.co
+
+## Product
+
+- [Home: Dynamic QR Code Generator](https://qr-genie.co/): Overview of QR-Genie, features (editable links, scan tracking, folders and bulk actions, password protection, custom branding), how it works, plans and FAQs.
+- [Pricing](https://qr-genie.co/pricing): 3, 6 and 12-month plans in USD, what every plan includes, free trial terms, GST, renewal, cancellation and refund details.
+- [All QR Code Types](https://qr-genie.co/qr-code-types): The 20 supported QR code types with what each one does and where it works best.
+
+## QR Code Generators
+
+- [Website QR Code Generator](https://qr-genie.co/website-qr-code): Link a QR code to any web page and change the URL after printing; includes scan analytics, password protection, pause and resume.
+- [Multiple Links QR Code Generator](https://qr-genie.co/multiple-links-qr-code): One QR code that opens a hosted mobile page with up to 20 link buttons, your photo or logo, and 8 colour themes; no website needed.
+- [WiFi QR Code Generator](https://qr-genie.co/wifi-qr-code): Guests join a Wi-Fi network in one scan without typing the password; supports WPA, WEP, open and hidden networks. Wi-Fi codes are static, so a new code is needed if the password changes.
+- [WhatsApp QR Code Generator](https://qr-genie.co/whatsapp-qr-code): Opens a WhatsApp chat with your number, optionally with a pre-typed message; works with WhatsApp Business and any country code; scans are tracked.
+- [Instagram QR Code Generator](https://qr-genie.co/instagram-qr-code): Opens your Instagram profile (in the app when installed), with branded "follow us" frames and scan tracking; unlike Instagram's own code, the destination can be changed later.
+- [Restaurant Menu QR Code](https://qr-genie.co/restaurant-menu-qr-code): Hosted mobile menu with sections, dishes and prices, editable anytime without reprinting; or link to an existing online menu.
+
+Other supported types (described on the QR Code Types page): Social media, Facebook, Email, SMS, Phone call, Location (Google Maps), Business profile, Contact card (vCard), Coupon, App download (App Store and Google Play), Video (YouTube or Vimeo), Image gallery, MP3 audio, and PDF.
+
+## Use Cases by Industry
+
+- [QR Codes for Restaurants](https://qr-genie.co/restaurant-menu-qr-code): Contactless digital menus, table tent cards and stickers, Wi-Fi and WhatsApp codes, and scan analytics by day, hour and device.
+- [QR Codes for Events](https://qr-genie.co/qr-codes-for-events): Codes on posters, badges and slides for tickets, schedules, check-in forms, venue Wi-Fi and WhatsApp help; compare scans per poster; pause or redirect codes after the event.
+- [QR Codes for Hotels](https://qr-genie.co/qr-codes-for-hotels): In-room Wi-Fi, room service and restaurant menus, digital guest guides, WhatsApp front-desk contact and review links at checkout.
+- [QR Codes for Real Estate](https://qr-genie.co/qr-codes-for-real-estate): Sign and flyer codes that open the property listing, can be repointed to the next listing when a home sells, support password-protected off-market listings, and can show a "Sold" message when paused.
+
+## Guides
+
+- [What Is a Dynamic QR Code? How It Works and When to Use One](https://qr-genie.co/blog/what-is-a-dynamic-qr-code-how-it-works-and-when-to-use-one): How dynamic QR codes redirect through a short link, static vs dynamic comparison, best use cases, how to create one in 4 steps, and common printing mistakes to avoid.
+- [Blog](https://qr-genie.co/blog): QR-Genie articles and guides on dynamic QR codes.
+
+## Get Started
+
+- [Start Free Trial](https://qr-genie.co/auth/register): Create an account and start the 7-day free trial (no card needed).
+- [Contact](https://qr-genie.co/contact): Email support at info@qr-genie.co, including billing and refund requests.
+
+## Optional
+
+- [Refund Policy](https://qr-genie.co/refund-policy): Full refund terms, refund timing (usually 5 to 7 working days via Razorpay) and how to request one.
+- [Privacy Policy](https://qr-genie.co/privacy): What scan data is recorded (time, device, OS, browser, approximate location looked up from the IP address, which is not stored), cookies, and data retention.
+- [Terms of Service](https://qr-genie.co/terms): Acceptable use rules, when codes are paused, and governing law (India).
