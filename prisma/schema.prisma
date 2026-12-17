@@ -207,6 +207,12 @@ model MailboxState {
   lastError   String?   // why the last check failed, for the admin area; null when it worked
 }
 
+// Reports that have been emailed, so each goes once (lib/admin/monthlySummary.js)
+model SentReport {
+  id     String   @id // monthly-summary:2026-12
+  sentAt DateTime @default(now())
+}
+
 // Every change made in the admin area (lib/admin/log.js). No links to other tables, so an entry stays readable after
 // the admin or the account it was about is deleted: targetLabel keeps the email, address or number it had then.
 model AdminAction {

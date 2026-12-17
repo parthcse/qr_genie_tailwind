@@ -1,77 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCalendarAlt } from "react-icons/fa";
-import { PERIODS, datesText, daysAsDates, parseDay, resolvePeriod } from "@/lib/admin/period";
-import { Card, ErrorNote, fmtNumber, inputClass, useAdminData } from "./ui";
+import { PERIODS, datesText } from "@/lib/admin/period";
+import DateRange from "./DateRange";
+import { Card, ErrorNote, fmtNumber, useAdminData } from "./ui";
 
 /* ---- Choosing the period ---- */
-
-// Keeps what's being typed to itself until it's a whole date: typing a year passes through "0002" and "0202"
-function DateInput({ label, value, onChange, max }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return (
-    <label className="block min-w-0 flex-1 sm:flex-none">
-      <span className="mb-1 block text-xs font-medium text-gray-700">{label}</span>
-      <input
-        type="date"
-        value={text}
-        max={max}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          if (next === "" || parseDay(next) !== null) onChange(next);
-        }}
-        className={`${inputClass} h-10 sm:w-44`}
-      />
-    </label>
-  );
-}
 
 /** When people joined: one click for the usual periods, or any dates. query has period, from and to. */
 export function PeriodPicker({ query, setQuery }) {
   const custom = Boolean(query.from || query.to);
-  // Stays open while a date is being retyped, when both can be empty for a moment
-  const [open, setOpen] = useState(custom);
-  const chosen = open || custom ? "custom" : PERIODS.some((p) => p.value === query.period) ? query.period : "";
-  const today = daysAsDates(resolvePeriod({ period: "today" })).to;
-
-  const choose = (period) => {
-    setOpen(false);
-    setQuery({ period, from: "", to: "" });
-  };
-  // Starts from the period on screen, so it only needs adjusting
-  const startCustom = () => {
-    if (chosen === "custom") return;
-    const dates = daysAsDates(resolvePeriod({ period: query.period || "30d" }));
-    setOpen(true);
-    setQuery({ period: "", from: dates.from, to: dates.to });
-  };
+  const chosen = custom ? "custom" : PERIODS.some((p) => p.value === query.period) ? query.period : "";
   const chip = (active) =>
     `inline-flex h-8 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
       active ? "bg-indigo-600 !text-white shadow-sm shadow-indigo-500/25" : "bg-white/80 !text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-indigo-50 hover:!text-indigo-700"
     }`;
 
   return (
-    <div className="rise space-y-3">
-      <div role="group" aria-label="Joined" className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-medium text-gray-600" aria-hidden="true">
-          Joined
-        </span>
-        {PERIODS.map((p) => (
-          <button key={p.value} type="button" aria-pressed={chosen === p.value} onClick={() => choose(p.value)} className={chip(chosen === p.value)}>
-            {p.label}
-          </button>
-        ))}
-        <button type="button" aria-pressed={chosen === "custom"} onClick={startCustom} className={chip(chosen === "custom")}>
-          <FaCalendarAlt className="h-3 w-3" aria-hidden="true" /> Custom dates
+    // Above the cards after it, so the calendar opens over them
+    <div role="group" aria-label="Joined" className="rise relative z-20 flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-xs font-medium text-gray-600" aria-hidden="true">
+        Joined
+      </span>
+      {PERIODS.map((p) => (
+        <button key={p.value} type="button" aria-pressed={chosen === p.value} onClick={() => setQuery({ period: p.value, from: "", to: "" })} className={chip(chosen === p.value)}>
+          {p.label}
         </button>
-      </div>
-      {chosen === "custom" && (
-        <div className="flex gap-2">
-          <DateInput label="From" value={query.from} max={today} onChange={(from) => setQuery({ from, period: "" })} />
-          <DateInput label="To" value={query.to} max={today} onChange={(to) => setQuery({ to, period: "" })} />
-        </div>
-      )}
+      ))}
+      <DateRange shown={query} active={custom} className={chip(custom)} onPick={(dates) => setQuery({ period: "", ...dates })} />
     </div>
   );
 }
