@@ -69,7 +69,7 @@ All dashboard pages share `components/layout/DashboardLayout.js`, an app shell o
 | Uploaded files | On the server's disk, in `UPLOADS_DIR`, behind `lib/qr/fileStore.js` |
 | Blog | Articles written in WordPress, read over GraphQL (the WPGraphQL plugin) and cleaned with `sanitize-html` |
 | Location | `geoip-lite` (bundled IP database) |
-| Runtime | Node 24 LTS in production, Node 22 or newer locally |
+| Runtime | Node 26 LTS in production, Node 22 or newer locally |
 
 **Next.js is pinned to 16.3.7 on purpose:** 16.4.0 adds an inline loader script to every page, which the Content Security Policy blocks (inline scripts aren't allowed). Before upgrading Next.js, build it and check the browser console for "Content Security Policy" errors; if there are any, the policy needs nonces before the upgrade can go ahead.
 
@@ -641,6 +641,7 @@ To show something new from WordPress (a block type, an embed provider), allow it
 ## Production
 
 - The app runs with **PM2** (process `qr-genie-next`, started with `npm start`) behind **Nginx**, which handles HTTPS (Let's Encrypt, renewed automatically). PM2 restarts the app on crashes and reboots.
+- Node.js comes from the NodeSource apt repository (`node_26.x`), and Node 26 needs the `libatomic1` library. To update it, upgrade the `nodejs` package and then run `sudo systemctl restart pm2-ubuntu`. Don't use `pm2 update` there: it clashes with that service and leaves the app stopped.
 - The app listens on `127.0.0.1:3000` only; Nginx forwards requests to it and **must pass the visitor's address** (`X-Real-IP` and `X-Forwarded-For`). Scan analytics and rate limits depend on it. If a CDN or proxy is ever added in front of Nginx, configure Nginx's real-IP handling first.
 - Nginx sends `www.qr-genie.co` to `qr-genie.co` with a permanent redirect (path and query kept), so the site has one address. Razorpay webhook paths (`/api/webhooks/`) are passed through on www too, because a redirected POST would be lost.
 - Nginx's `client_max_body_size` must allow at least 6 MB, or uploads over its default of 1 MB fail. The app applies its own smaller limits per route.

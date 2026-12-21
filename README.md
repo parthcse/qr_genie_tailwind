@@ -3,7 +3,7 @@
 SaaS for creating QR codes that can be edited after printing and tracked when scanned (https://qr-genie.co).
 New accounts get a 7-day trial (2 QR codes); the paid plans are 3, 6 or 12-month Razorpay subscriptions, paid upfront.
 
-**Stack:** Next.js 16 (Pages Router), React 19, Tailwind 3, Prisma 6 + PostgreSQL 16, JWT cookie auth, Razorpay, email over SMTP (AWS SES), Cloudflare Turnstile. Node 24 LTS in production (22+ locally).
+**Stack:** Next.js 16 (Pages Router), React 19, Tailwind 3, Prisma 6 + PostgreSQL 16, JWT cookie auth, Razorpay, email over SMTP (AWS SES), Cloudflare Turnstile. Node 26 LTS in production (22+ locally).
 
 **Full reference: [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)**: features, project layout, environment variables, data model, sign-in, plans, payments, email, coding conventions, deploying and troubleshooting.
 
