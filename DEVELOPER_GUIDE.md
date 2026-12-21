@@ -71,7 +71,7 @@ All dashboard pages share `components/layout/DashboardLayout.js`, an app shell o
 | Location | `geoip-lite` (bundled IP database) |
 | Runtime | Node 26 LTS in production, Node 22 or newer locally |
 
-**Next.js is pinned to 16.3.7 on purpose:** 16.4.0 adds an inline loader script to every page, which the Content Security Policy blocks (inline scripts aren't allowed). Before upgrading Next.js, build it and check the browser console for "Content Security Policy" errors; if there are any, the policy needs nonces before the upgrade can go ahead.
+**Next.js is pinned to an exact version on purpose** (16.5.3): a new release can add inline scripts, which the Content Security Policy blocks. Since 16.4.0 that's Turbopack's shared runtime, turned off with `experimental.turbopackSharedRuntime: false` in `next.config.js`; don't remove it. Before upgrading Next.js, build it, open the pages in a browser and check the console for "Content Security Policy" errors; if there are any, fix them before the upgrade goes ahead.
 
 `npm audit` reports issues only in Tailwind 3's build-time tooling (file watching and CSS parsing); they never see visitor input, and the fix is the Tailwind 4 upgrade. Prisma 7 and Tailwind 4 are major rewrites and haven't been adopted yet. The `overrides` entry in `package.json` patches a Prisma CLI dependency; drop it once Prisma ships the fix.
 

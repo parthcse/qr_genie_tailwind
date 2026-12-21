@@ -46,6 +46,12 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
 
+  // Next 16.4+ starts Turbopack's runtime with an inline script on every page, which the policy above blocks (no inline
+  // scripts). Without the shared runtime, pages load it from a file as before.
+  experimental: {
+    turbopackSharedRuntime: false,
+  },
+
   // scripts/deploy.sh builds into a side folder while the live site keeps running, then swaps it in
   distDir: process.env.NEXT_DIST_DIR || ".next",
 
